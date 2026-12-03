@@ -1,18 +1,18 @@
 import { VersionInfo, IMPOSSIBLE } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '2.0.11509.1:3',
+  version: '2.0.11509.2:0',
   releaseNotes: {
     en_US:
-      'Meetings among participants on your local network now carry audio and video when the Video Bridge Media interface has no public IPv4.',
+      'Updated Jitsi Meet to stable-11509-2, a maintenance release that applies participant validation in breakout rooms too. Full notes: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
     es_ES:
-      'Las reuniones entre participantes de tu red local ahora transmiten audio y vídeo cuando la interfaz Video Bridge Media no tiene IPv4 pública.',
+      'Jitsi Meet actualizado a stable-11509-2, una versión de mantenimiento que aplica la validación de participantes también en las salas de grupos. Notas completas: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
     de_DE:
-      'Besprechungen zwischen Teilnehmern in deinem lokalen Netzwerk übertragen jetzt Ton und Bild, wenn die Schnittstelle Video Bridge Media keine öffentliche IPv4 hat.',
+      'Jitsi Meet auf stable-11509-2 aktualisiert, eine Wartungsversion, die die Teilnehmerprüfung auch in Breakout-Räumen anwendet. Vollständige Hinweise: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
     pl_PL:
-      'Spotkania uczestników z Twojej sieci lokalnej przesyłają teraz dźwięk i obraz, gdy interfejs Video Bridge Media nie ma publicznego adresu IPv4.',
+      'Zaktualizowano Jitsi Meet do stable-11509-2, wydania serwisowego, które stosuje weryfikację uczestników także w pokojach podgrup. Pełne informacje: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
     fr_FR:
-      'Les réunions entre participants de votre réseau local transmettent désormais le son et la vidéo lorsque l’interface Video Bridge Media n’a pas d’IPv4 publique.',
+      'Jitsi Meet mis à jour vers stable-11509-2, une version de maintenance qui applique aussi la validation des participants dans les salles de sous-groupes. Notes complètes : https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
   },
   migrations: {
     up: async () => {},
