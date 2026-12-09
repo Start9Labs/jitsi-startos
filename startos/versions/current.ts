@@ -1,18 +1,18 @@
 import { VersionInfo, IMPOSSIBLE } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '2.0.11509.2:0',
+  version: '2.0.11509.2:1',
   releaseNotes: {
     en_US:
-      'Updated Jitsi Meet to stable-11509-2, a maintenance release that applies participant validation in breakout rooms too. Full notes: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
+      'New: record meetings, or stream them live to an RTMP address such as Owncast, through the Jibri service on this server or another. Turn it on in the new Recording action; it is off by default.',
     es_ES:
-      'Jitsi Meet actualizado a stable-11509-2, una versión de mantenimiento que aplica la validación de participantes también en las salas de grupos. Notas completas: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
+      'Nuevo: graba reuniones, o transmítelas en directo a una dirección RTMP como Owncast, mediante el servicio Jibri en este servidor o en otro. Actívalo en la nueva acción Grabación; está desactivado por defecto.',
     de_DE:
-      'Jitsi Meet auf stable-11509-2 aktualisiert, eine Wartungsversion, die die Teilnehmerprüfung auch in Breakout-Räumen anwendet. Vollständige Hinweise: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
+      'Neu: Besprechungen über den Dienst Jibri auf diesem oder einem anderen Server aufzeichnen oder live an eine RTMP-Adresse wie Owncast streamen. Aktivieren Sie es in der neuen Aktion Aufzeichnung; standardmäßig ist es aus.',
     pl_PL:
-      'Zaktualizowano Jitsi Meet do stable-11509-2, wydania serwisowego, które stosuje weryfikację uczestników także w pokojach podgrup. Pełne informacje: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
+      'Nowość: nagrywaj spotkania lub transmituj je na żywo na adres RTMP, np. Owncast, przez usługę Jibri na tym lub innym serwerze. Włącz to w nowej akcji Nagrywanie; domyślnie jest wyłączone.',
     fr_FR:
-      'Jitsi Meet mis à jour vers stable-11509-2, une version de maintenance qui applique aussi la validation des participants dans les salles de sous-groupes. Notes complètes : https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11509-2',
+      'Nouveau : enregistrez les réunions, ou diffusez-les en direct vers une adresse RTMP comme Owncast, via le service Jibri sur ce serveur ou un autre. Activez-le dans la nouvelle action Enregistrement ; il est désactivé par défaut.',
   },
   migrations: {
     up: async () => {},
