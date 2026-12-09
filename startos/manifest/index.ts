@@ -1,6 +1,8 @@
 import { setupManifest } from '@start9labs/start-sdk'
 import { long, short } from './i18n'
 
+const jitsiImageTag = 'stable-11509-2'
+
 export const manifest = setupManifest({
   id: 'jitsi',
   title: 'Jitsi Meet',
@@ -13,19 +15,19 @@ export const manifest = setupManifest({
   volumes: ['main', 'public'],
   images: {
     web: {
-      source: { dockerTag: 'ghcr.io/jitsi/web:stable-11509-1' },
+      source: { dockerTag: `ghcr.io/jitsi/web:${jitsiImageTag}` },
       arch: ['x86_64', 'aarch64'],
     },
     prosody: {
-      source: { dockerTag: 'ghcr.io/jitsi/prosody:stable-11509-1' },
+      source: { dockerTag: `ghcr.io/jitsi/prosody:${jitsiImageTag}` },
       arch: ['x86_64', 'aarch64'],
     },
     jicofo: {
-      source: { dockerTag: 'ghcr.io/jitsi/jicofo:stable-11509-1' },
+      source: { dockerTag: `ghcr.io/jitsi/jicofo:${jitsiImageTag}` },
       arch: ['x86_64', 'aarch64'],
     },
     jvb: {
-      source: { dockerTag: 'ghcr.io/jitsi/jvb:stable-11509-1' },
+      source: { dockerTag: `ghcr.io/jitsi/jvb:${jitsiImageTag}` },
       arch: ['x86_64', 'aarch64'],
     },
     coturn: {

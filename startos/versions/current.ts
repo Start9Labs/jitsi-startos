@@ -1,7 +1,7 @@
 import { VersionInfo, IMPOSSIBLE } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '2.0.11509.1:4',
+  version: '2.0.11509.2:1',
   releaseNotes: {
     en_US:
       'New: record meetings, or stream them live to an RTMP address such as Owncast, through the Jibri service on this server or another. Turn it on in the new Recording action; it is off by default.',
