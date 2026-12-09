@@ -193,7 +193,7 @@ export const coturnDataDir = '/var/lib/coturn'
 export const coturnConfPath = `${coturnDataDir}/turnserver.conf`
 
 export const coturnMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'main',
+  volume: sdk.volumes.main,
   subpath: 'coturn',
   mountpoint: coturnDataDir,
   readonly: false,
@@ -272,40 +272,40 @@ export const prosodyPluginsMountpoint = '/prosody-plugins-custom'
 
 export const prosodyMounts = sdk.Mounts.of()
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'prosody',
     mountpoint: configMountpoint,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'prosody-storage',
     mountpoint: prosodyStorageMountpoint,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'prosody-plugins-custom',
     mountpoint: prosodyPluginsMountpoint,
     readonly: false,
   })
 
 export const webMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'main',
+  volume: sdk.volumes.main,
   subpath: 'web',
   mountpoint: configMountpoint,
   readonly: false,
 })
 
 export const jicofoMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'main',
+  volume: sdk.volumes.main,
   subpath: 'jicofo',
   mountpoint: configMountpoint,
   readonly: false,
 })
 
 export const jvbMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'main',
+  volume: sdk.volumes.main,
   subpath: 'jvb',
   mountpoint: configMountpoint,
   readonly: false,

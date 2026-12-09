@@ -41,6 +41,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const jvbMulti = sdk.MultiHost.of(effects, jvbMediaHostId)
   const jvbOrigin = await jvbMulti.bindPort(jvbMediaPort, {
     protocol: null,
+    transport: 'udp',
     preferredExternalPort: jvbMediaPort,
     secure: { ssl: false },
     addSsl: null,
@@ -100,6 +101,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
       xmppPort,
       {
         protocol: null,
+        transport: 'tcp',
         preferredExternalPort: xmppPort,
         secure: { ssl: false },
         addSsl: null,
