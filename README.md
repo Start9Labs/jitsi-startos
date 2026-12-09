@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.svg" alt="Jitsi Meet Logo" width="21%">
+  <img src="icon.png" alt="Jitsi Meet Logo" width="21%">
 </p>
 
 # Jitsi Meet on StartOS
