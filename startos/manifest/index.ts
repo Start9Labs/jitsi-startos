@@ -1,7 +1,7 @@
 import { setupManifest } from '@start9labs/start-sdk'
 import { long, short } from './i18n'
 
-const jitsiImageTag = 'stable-11509-2'
+const jitsiImageTag = 'stable-11653'
 
 export const manifest = setupManifest({
   id: 'jitsi',
