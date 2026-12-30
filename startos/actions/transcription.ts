@@ -1,8 +1,7 @@
-import { X509Certificate } from 'node:crypto'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import { meetingIdTemplate } from '../utils'
+import { meetingIdTemplate, singleCertificatePem } from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -104,19 +103,13 @@ export const transcription = sdk.Action.withInput(
 
   async ({ effects, input }) => {
     const ca = input.TRANSCRIPTION_CA?.trim() ?? ''
-    // The images refuse to start on a certificate they cannot read.
-    if (ca) {
-      const blocks = ca.match(
-        /-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g,
+    const certificates = ca
+      ? ca.split(/(?=-----BEGIN CERTIFICATE-----)/).map(singleCertificatePem)
+      : []
+    if (certificates.includes(null)) {
+      throw new Error(
+        i18n('The trusted certificate is not a valid PEM certificate.'),
       )
-      try {
-        if (!blocks) throw new Error('no certificate')
-        blocks.forEach((pem) => new X509Certificate(pem))
-      } catch {
-        throw new Error(
-          i18n('The trusted certificate is not a valid PEM certificate.'),
-        )
-      }
     }
     await storeJson.merge(effects, {
       TRANSCRIPTION_URL: input.TRANSCRIPTION_URL ?? '',
@@ -124,7 +117,7 @@ export const transcription = sdk.Action.withInput(
       TRANSCRIPTION_AUTO: input.TRANSCRIPTION_AUTO,
       TRANSCRIPTION_PARTICIPANTS_URL:
         input.TRANSCRIPTION_PARTICIPANTS_URL ?? '',
-      TRANSCRIPTION_CA: ca,
+      TRANSCRIPTION_CA: certificates.join('\n'),
     })
   },
 )

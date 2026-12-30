@@ -50,7 +50,7 @@ Jitsi Meet can send the audio of every call, one track per speaker, to a transcr
 
 1. From the service, get its WebSocket address and, if it asks for one, its authorization header.
 2. Run the **Transcription** action and enter them. The address must contain `{{MEETING_ID}}` where the service expects the ID of the meeting.
-3. If the service takes participants' names, enter its **Participants URL** too. Without it, the service knows speakers only by an ID.
+3. If the service takes participants' names, enter its **Participants URL** too. Jitsi sends names as people join, even if nobody starts transcription. Leave this blank to send audio without display names.
 4. If the service is on another server and its address is not a public domain, paste that server's root certificate into **Trusted certificate**.
 
 With **Transcribe every call automatically** on, transcription starts with each call. Turn it off to have a moderator start it from the meeting. Either way, everyone in the call sees that it is on.
