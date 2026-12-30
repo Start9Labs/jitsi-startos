@@ -1,5 +1,5 @@
 import { X509Certificate } from 'node:crypto'
-import { rm } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { recorderCredentials } from './fileModels/recorderCredentials.json'
 import { storeJson } from './fileModels/store.json'
 import { turnserverConf } from './fileModels/turnserver.conf'
@@ -10,6 +10,8 @@ import {
   coturnConfPath,
   coturnDataDir,
   coturnMounts,
+  customCaDir,
+  customJicofoConf,
   followXmppExposure,
   javaEnv,
   jicofoEnv,
@@ -29,7 +31,10 @@ import {
   recorderCertFile,
   recorderCertVolumeDir,
   recorderSetupExec,
+  renderCustomJicofoConf,
   renderTurnserverConf,
+  Transcription,
+  transcriptionProsodyMounts,
   turnHostId,
   turnInterfaceId,
   turnPort,
@@ -63,6 +68,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
     ? {
         JIBRI_XMPP_PASSWORD: store.JIBRI_XMPP_PASSWORD,
         JIBRI_RECORDER_PASSWORD: store.JIBRI_RECORDER_PASSWORD,
+      }
+    : null
+  const transcription: Transcription = store.TRANSCRIPTION_URL
+    ? {
+        url: store.TRANSCRIPTION_URL,
+        authorization: store.TRANSCRIPTION_AUTHORIZATION,
+        participantsUrl: store.TRANSCRIPTION_PARTICIPANTS_URL,
+        auto: store.TRANSCRIPTION_AUTO,
       }
     : null
 
@@ -188,9 +201,31 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const prosodySub = await sdk.SubContainer.of(
     effects,
     { imageId: 'prosody' },
-    prosodyMounts,
+    transcription ? transcriptionProsodyMounts : prosodyMounts,
     'prosody-sub',
   )
+  const jvbSub = await sdk.SubContainer.of(
+    effects,
+    { imageId: 'jvb' },
+    jvbMounts,
+    'jvb-sub',
+  )
+
+  await mkdir(sdk.volumes.main.subpath('jicofo'), { recursive: true })
+  await writeFile(
+    sdk.volumes.main.subpath(`jicofo/${customJicofoConf}`),
+    renderCustomJicofoConf(transcription),
+  )
+  // The bridge streams the audio and prosody reports the participants, each to
+  // an address whose certificate may come from this server or another one.
+  if (transcription) {
+    const trusted = [await sdk.getRootCa(effects), store.TRANSCRIPTION_CA]
+    for (const sub of [prosodySub, jvbSub])
+      await sub.writeFile(
+        `${customCaDir}/transcription.crt`,
+        trusted.filter(Boolean).join('\n'),
+      )
+  }
 
   // A Jibri on this server reads its credentials from the `public` volume,
   // and pins the certificate by this fingerprint.
@@ -263,6 +298,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             XMPP_SPEAKERSTATS_MODULES,
           },
           recording,
+          transcription,
         }),
       },
       ready: {
@@ -284,6 +320,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         env: webEnv({
           recording: !!recording,
           liveStreaming: store.ENABLE_LIVESTREAMING,
+          transcription: !!transcription,
         }),
       },
       ready: {
@@ -323,12 +360,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       requires: ['prosody'],
     })
     .addDaemon('jvb', {
-      subcontainer: sdk.SubContainer.of(
-        effects,
-        { imageId: 'jvb' },
-        jvbMounts,
-        'jvb-sub',
-      ),
+      subcontainer: jvbSub,
       exec: {
         command: sdk.useEntrypoint(),
         runAsInit: true,

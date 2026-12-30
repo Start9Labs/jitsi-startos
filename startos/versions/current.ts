@@ -1,18 +1,18 @@
 import { VersionInfo, IMPOSSIBLE } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '2.0.11653:0',
+  version: '2.0.11653:1',
   releaseNotes: {
     en_US:
-      'Updated Jitsi Meet to stable-11653. Before joining, the camera preview offers an audio test; switching speakers or headphones during a meeting is more reliable; and the meeting explains why it needs the microphone and camera, and how to unblock them after access was denied. Full notes: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11653',
+      "Adds a Transcription action. It streams each call's audio, one track per speaker, to a transcription service that supports Jitsi's bridge-native transcription, either for every call or when a moderator starts it.",
     es_ES:
-      'Jitsi Meet actualizado a stable-11653. Antes de unirte, la vista previa de la cámara ofrece una prueba de audio; cambiar de altavoces o auriculares durante una reunión es más fiable; y la reunión explica por qué necesita el micrófono y la cámara, y cómo desbloquearlos si se denegó el acceso. Notas completas: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11653',
+      'Añade la acción Transcripción. Envía el audio de cada llamada, una pista por orador, a un servicio de transcripción compatible con la transcripción nativa del puente de Jitsi, en todas las llamadas o cuando un moderador la inicia.',
     de_DE:
-      'Jitsi Meet auf stable-11653 aktualisiert. Vor dem Beitritt bietet die Kameravorschau einen Audiotest; der Wechsel von Lautsprechern oder Kopfhörern während einer Besprechung ist zuverlässiger; und die Besprechung erklärt, warum sie Mikrofon und Kamera braucht und wie man sie nach verweigertem Zugriff freigibt. Vollständige Hinweise: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11653',
+      'Fügt die Aktion Transkription hinzu. Sie überträgt den Ton jedes Anrufs, eine Spur pro Sprecher, an einen Transkriptionsdienst, der die bridge-native Transkription von Jitsi unterstützt, entweder bei jedem Anruf oder wenn ein Moderator sie startet.',
     pl_PL:
-      'Zaktualizowano Jitsi Meet do stable-11653. Przed dołączeniem podgląd kamery oferuje test dźwięku; przełączanie głośników lub słuchawek w trakcie spotkania działa pewniej; a spotkanie wyjaśnia, dlaczego potrzebuje mikrofonu i kamery oraz jak je odblokować po odmowie dostępu. Pełne informacje: https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11653',
+      'Dodaje akcję Transkrypcja. Przesyła ona dźwięk każdej rozmowy, po jednej ścieżce na mówcę, do usługi transkrypcji obsługującej natywną transkrypcję mostka Jitsi, przy każdej rozmowie lub gdy uruchomi ją moderator.',
     fr_FR:
-      'Jitsi Meet mis à jour vers stable-11653. Avant de rejoindre, l’aperçu de la caméra propose un test audio ; changer de haut-parleurs ou de casque pendant une réunion est plus fiable ; et la réunion explique pourquoi elle a besoin du micro et de la caméra, et comment les débloquer après un refus d’accès. Notes complètes : https://github.com/jitsi/docker-jitsi-meet/releases/tag/stable-11653',
+      'Ajoute l’action Transcription. Elle envoie l’audio de chaque appel, une piste par intervenant, à un service de transcription compatible avec la transcription native du pont de Jitsi, pour chaque appel ou lorsqu’un modérateur la démarre.',
   },
   migrations: {
     up: async () => {},

@@ -27,6 +27,13 @@ const shape = z.looseObject({
   ENABLE_LIVESTREAMING: z.boolean().catch(false),
   JIBRI_XMPP_PASSWORD: z.string().catch(''),
   JIBRI_RECORDER_PASSWORD: z.string().catch(''),
+
+  // The Transcription action's settings. Off while the URL is empty.
+  TRANSCRIPTION_URL: z.string().catch(''),
+  TRANSCRIPTION_AUTHORIZATION: z.string().catch(''),
+  TRANSCRIPTION_PARTICIPANTS_URL: z.string().catch(''),
+  TRANSCRIPTION_CA: z.string().catch(''),
+  TRANSCRIPTION_AUTO: z.boolean().catch(true),
 })
 
 export const storeJson = FileHelper.json(

@@ -42,6 +42,18 @@ The **TURN Relay Address** check works the same way: green once the TURN Relay i
 - **Recording** — record meetings, or stream them live, through a Jibri recorder. Off by default. Saving a change restarts Jitsi Meet, which ends any meeting in progress.
 - **Recorder Connection Details** — what a Jibri on another server needs. Available while Recording and "Allow recorders on other servers" are both on.
 - **Rotate Recorder Passwords** — replace the recorder's passwords. Jitsi Meet restarts if it is running; a Jibri on this server picks up the new passwords by itself, and one on another server needs the new connection details.
+- **Transcription** — stream each call's audio to a transcription service. Off until you enter an address. Saving a change restarts Jitsi Meet, which ends any meeting in progress.
+
+### Transcribing calls
+
+Jitsi Meet can send the audio of every call, one track per speaker, to a transcription service that supports Jitsi's bridge-native transcription. You need such a service, on this server or elsewhere.
+
+1. From the service, get its WebSocket address and, if it asks for one, its authorization header.
+2. Run the **Transcription** action and enter them. The address must contain `{{MEETING_ID}}` where the service expects the ID of the meeting.
+3. If the service takes participants' names, enter its **Participants URL** too. Jitsi sends names as people join, even if nobody starts transcription. Leave this blank to send audio without display names.
+4. If the service is on another server and its address is not a public domain, paste that server's root certificate into **Trusted certificate**.
+
+With **Transcribe every call automatically** on, transcription starts with each call. Turn it off to have a moderator start it from the meeting. Either way, everyone in the call sees that it is on.
 
 ### Adding your own Prosody module
 

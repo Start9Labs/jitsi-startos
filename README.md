@@ -76,25 +76,31 @@ Prosody's **accounts** live at `/var/lib/prosody/data`, on their own subpath, ra
 
 Two models: the package's credentials and settings, and the relay's configuration.
 
-| File                     | Format | Modelled                  | Written by                                |
-| ------------------------ | ------ | ------------------------- | ----------------------------------------- |
-| `store.json`             | JSON   | Yes — `FileHelper.json`   | Install, every init, and four actions     |
-| `coturn/turnserver.conf` | text   | Yes — `FileHelper.string` | Every start, while the relay has a domain |
+| File                        | Format | Modelled                  | Written by                                   |
+| --------------------------- | ------ | ------------------------- | -------------------------------------------- |
+| `store.json`                | JSON   | Yes — `FileHelper.json`   | Install, every init, and five actions        |
+| `coturn/turnserver.conf`    | text   | Yes — `FileHelper.string` | Every start, while the relay has a domain    |
+| `jicofo/custom-jicofo.conf` | JSON   | No                        | Every start; `{}` while Transcription is off |
 
-| Key                         | Set by                     | Notes                                                                                      |
-| --------------------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
-| `JICOFO_AUTH_PASSWORD`      | Install                    | Internal; how the conference focus authenticates to XMPP                                   |
-| `JVB_AUTH_PASSWORD`         | Install                    | Internal; how the video bridge authenticates to XMPP                                       |
-| `TURN_SECRET`               | First init                 | Internal; the relay's shared secret, from which prosody mints short-lived TURN credentials |
-| `ADMIN_PASSWORD`            | The password action        | Yours; the credential for starting a meeting                                               |
-| `XMPP_MODULES`              | The Prosody Modules action | Yours; additional modules for the main and guest virtual hosts                             |
-| `XMPP_MUC_MODULES`          | The Prosody Modules action | Yours; additional modules for the conference room component                                |
-| `XMPP_SPEAKERSTATS_MODULES` | The Prosody Modules action | Yours; additional modules for the speaker stats component                                  |
-| `ENABLE_RECORDING`          | The Recording action       | Whether Jibri's accounts exist and the recording variables are set; off by default         |
-| `RECORDING_REMOTE`          | The Recording action       | Whether the Recorder XMPP interface is exported for a Jibri on another server              |
-| `ENABLE_LIVESTREAMING`      | The Recording action       | Whether the client offers live streaming through Jibri                                     |
-| `JIBRI_XMPP_PASSWORD`       | First init, rotation       | Jibri's control account, `jibri@auth.meet.jitsi`                                           |
-| `JIBRI_RECORDER_PASSWORD`   | First init, rotation       | Jibri's recorder account, `recorder@hidden.meet.jitsi`                                     |
+| Key                              | Set by                     | Notes                                                                                      |
+| -------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
+| `JICOFO_AUTH_PASSWORD`           | Install                    | Internal; how the conference focus authenticates to XMPP                                   |
+| `JVB_AUTH_PASSWORD`              | Install                    | Internal; how the video bridge authenticates to XMPP                                       |
+| `TURN_SECRET`                    | First init                 | Internal; the relay's shared secret, from which prosody mints short-lived TURN credentials |
+| `ADMIN_PASSWORD`                 | The password action        | Yours; the credential for starting a meeting                                               |
+| `XMPP_MODULES`                   | The Prosody Modules action | Yours; additional modules for the main and guest virtual hosts                             |
+| `XMPP_MUC_MODULES`               | The Prosody Modules action | Yours; additional modules for the conference room component                                |
+| `XMPP_SPEAKERSTATS_MODULES`      | The Prosody Modules action | Yours; additional modules for the speaker stats component                                  |
+| `ENABLE_RECORDING`               | The Recording action       | Whether Jibri's accounts exist and the recording variables are set; off by default         |
+| `RECORDING_REMOTE`               | The Recording action       | Whether the Recorder XMPP interface is exported for a Jibri on another server              |
+| `ENABLE_LIVESTREAMING`           | The Recording action       | Whether the client offers live streaming through Jibri                                     |
+| `JIBRI_XMPP_PASSWORD`            | First init, rotation       | Jibri's control account, `jibri@auth.meet.jitsi`                                           |
+| `JIBRI_RECORDER_PASSWORD`        | First init, rotation       | Jibri's recorder account, `recorder@hidden.meet.jitsi`                                     |
+| `TRANSCRIPTION_URL`              | The Transcription action   | Where the bridge streams calls; transcription is off while it is empty                     |
+| `TRANSCRIPTION_AUTHORIZATION`    | The Transcription action   | The `Authorization` header sent to the transcription service                               |
+| `TRANSCRIPTION_AUTO`             | The Transcription action   | Whether transcription starts with every call; on by default                                |
+| `TRANSCRIPTION_PARTICIPANTS_URL` | The Transcription action   | Where participants' display names are sent; none while empty                               |
+| `TRANSCRIPTION_CA`               | The Transcription action   | A PEM certificate the bridge and Prosody trust besides this server's own root              |
 
 The internal credentials are generated once and never shown — nothing asks for them and nothing displays them. The two Jibri passwords are the exception: a recorder on another server needs them, so Recorder Connection Details displays them. They are generated on the first init whether or not Recording is ever turned on, and change only through Rotate Recorder Passwords: prosody creates each account only if it is missing and keeps the password it was created with, so that action re-registers the accounts itself while Recording is on, and with it off deletes them so they are recreated from the new passwords.
 
@@ -102,26 +108,28 @@ While Recording is on, `main` writes `recorder/credentials.json` on the `public`
 
 The three module lists are empty until the action sets them. Each name must be lowercase letters, digits and underscores, because upstream's templates paste the names into prosody's Lua configuration: the action refuses any other name, and a list holding one after a hand edit is read as empty.
 
-**No configuration file reaches the Jitsi components** — the relay's `turnserver.conf` is the one file this package renders. Every Jitsi component is configured by environment, composed on each start, and that is where this package's overrides live:
+**One configuration file reaches a Jitsi component**: `custom-jicofo.conf`, which upstream's `jicofo.conf` includes last. It carries the transcription service's address and header, for which the image has no variable, and it is rewritten on every start, so a hand edit does not survive. Everything else is configured by environment, composed on each start, and that is where this package's overrides live:
 
-| Variable                           | Value                                                  | Why it differs from upstream's compose deployment                                                                                                                                        |
-| ---------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ENABLE_AUTH`, `AUTH_TYPE`         | on, internal                                           | Only an authenticated user can start a meeting                                                                                                                                           |
-| `ENABLE_GUESTS`                    | on                                                     | Anyone with the link can join one that has started                                                                                                                                       |
-| `DISABLE_HTTPS`                    | on                                                     | StartOS terminates TLS at the edge                                                                                                                                                       |
-| `BOSH_RELATIVE`                    | on                                                     | A relative BOSH URL works from any address — `.local`, clearnet, or Tor — without the client knowing the public hostname                                                                 |
-| `ENABLE_XMPP_WEBSOCKET`            | off                                                    | The websocket URL has no relative form and would be generated as an unreachable absolute address; disabling it makes the client use BOSH                                                 |
-| `JAVA_TOOL_OPTIONS`                | `-XX:-UseBASE64Intrinsics` (Jicofo and JVB)            | Mitigates CVE-2026-114938 (Java4Shell) on affected x86-64 processors with AVX-512 VBMI; upstream's own JVM options still apply                                                           |
-| `JVB_ADVERTISE_PRIVATE_CANDIDATES` | on                                                     | Off, the bridge withholds every private address from browsers, the published LAN ones included, so a meeting without a public IPv4 carries no media                                      |
-| `JVB_ADVERTISE_IPS`                | the published IPv4s and global IPv6s, with their ports | Static mappings use StartOS's enabled IP/port pairs: public, LAN and VPN alike                                                                                                           |
-| `JVB_DISABLE_STUN`                 | on                                                     | Upstream's STUN mapping harvester is additive and would advertise whatever the box's default route exits from — a VPN exit, an upstream NAT — beside or instead of the published address |
-| `TURN_*`, `STUN_*`, `TURNS_*`      | the TURN Relay interface                               | Set only when the TURN Relay interface has an enabled public domain                                                                                                                      |
-| `XMPP_*_MODULES`                   | the lists in `store.json`                              | `XMPP_MODULES`, `XMPP_MUC_MODULES` and `XMPP_SPEAKERSTATS_MODULES`, each set only while its list is not empty; upstream's templates add the names to what they already enable            |
-| `ENABLE_RECORDING`                 | on (Prosody, Jicofo, web)                              | Set only while the Recording action is on: Prosody registers Jibri's accounts, Jicofo watches the brewery, the client offers server-side recording                                       |
-| `JIBRI_*_USER`                     | `jibri`, `recorder` (Prosody)                          | Set only while the Recording action is on; the images' defaults, passed so the details action cannot disagree                                                                            |
-| `JIBRI_*_PASSWORD`                 | from `store.json` (Prosody)                            | Set only while the Recording action is on; the two Jibri accounts' passwords                                                                                                             |
-| `ENABLE_LIVESTREAMING`             | on (web)                                               | Set only while Recording and Live streaming are on, with the stream-key validator widened to accept an RTMP(S) URL                                                                       |
-| `JIBRI_BREWERY_MUC`                | `jibribrewery` (Jicofo)                                | Set only while the Recording action is on; the image's default. Prosody and the web image read no brewery name                                                                           |
+| Variable                           | Value                                                  | Why it differs from upstream's compose deployment                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_AUTH`, `AUTH_TYPE`         | on, internal                                           | Only an authenticated user can start a meeting                                                                                                                                                                                                                                                                                                                 |
+| `ENABLE_GUESTS`                    | on                                                     | Anyone with the link can join one that has started                                                                                                                                                                                                                                                                                                             |
+| `DISABLE_HTTPS`                    | on                                                     | StartOS terminates TLS at the edge                                                                                                                                                                                                                                                                                                                             |
+| `BOSH_RELATIVE`                    | on                                                     | A relative BOSH URL works from any address — `.local`, clearnet, or Tor — without the client knowing the public hostname                                                                                                                                                                                                                                       |
+| `ENABLE_XMPP_WEBSOCKET`            | off                                                    | The websocket URL has no relative form and would be generated as an unreachable absolute address; disabling it makes the client use BOSH                                                                                                                                                                                                                       |
+| `JAVA_TOOL_OPTIONS`                | `-XX:-UseBASE64Intrinsics` (Jicofo and JVB)            | Mitigates CVE-2026-114938 (Java4Shell) on affected x86-64 processors with AVX-512 VBMI; upstream's own JVM options still apply                                                                                                                                                                                                                                 |
+| `JVB_ADVERTISE_PRIVATE_CANDIDATES` | on                                                     | Off, the bridge withholds every private address from browsers, the published LAN ones included, so a meeting without a public IPv4 carries no media                                                                                                                                                                                                            |
+| `JVB_ADVERTISE_IPS`                | the published IPv4s and global IPv6s, with their ports | Static mappings use StartOS's enabled IP/port pairs: public, LAN and VPN alike                                                                                                                                                                                                                                                                                 |
+| `JVB_DISABLE_STUN`                 | on                                                     | Upstream's STUN mapping harvester is additive and would advertise whatever the box's default route exits from — a VPN exit, an upstream NAT — beside or instead of the published address                                                                                                                                                                       |
+| `TURN_*`, `STUN_*`, `TURNS_*`      | the TURN Relay interface                               | Set only when the TURN Relay interface has an enabled public domain                                                                                                                                                                                                                                                                                            |
+| `XMPP_*_MODULES`                   | the lists in `store.json`                              | `XMPP_MODULES`, `XMPP_MUC_MODULES` and `XMPP_SPEAKERSTATS_MODULES`, each set only while its list is not empty; upstream's templates add the names to what they already enable. While Transcription is on, `force_async_transcription` and `bridge_transcription` join the conference room list and are loaded for breakout rooms (`XMPP_BREAKOUT_MUC_MODULES`) |
+| `ENABLE_RECORDING`                 | on (Prosody, Jicofo, web)                              | Set only while the Recording action is on: Prosody registers Jibri's accounts, Jicofo watches the brewery, the client offers server-side recording                                                                                                                                                                                                             |
+| `JIBRI_*_USER`                     | `jibri`, `recorder` (Prosody)                          | Set only while the Recording action is on; the images' defaults, passed so the details action cannot disagree                                                                                                                                                                                                                                                  |
+| `JIBRI_*_PASSWORD`                 | from `store.json` (Prosody)                            | Set only while the Recording action is on; the two Jibri accounts' passwords                                                                                                                                                                                                                                                                                   |
+| `ENABLE_LIVESTREAMING`             | on (web)                                               | Set only while Recording and Live streaming are on, with the stream-key validator widened to accept an RTMP(S) URL                                                                                                                                                                                                                                             |
+| `JIBRI_BREWERY_MUC`                | `jibribrewery` (Jicofo)                                | Set only while the Recording action is on; the image's default. Prosody and the web image read no brewery name                                                                                                                                                                                                                                                 |
+| `ENABLE_TRANSCRIPTIONS`            | on (web)                                               | Set only while the Transcription action has a URL; shows a moderator the controls that start and stop transcription                                                                                                                                                                                                                                            |
+| `TRANSCRIPTION_*`                  | from `store.json` (Prosody)                            | Set only while the Transcription action has a URL; read by this package's `mod_bridge_transcription`                                                                                                                                                                                                                                                           |
 
 `XMPP_HIDDEN_DOMAIN` is never set: every image defaults it to `hidden.meet.jitsi`, the domain the recorder account lives on.
 
@@ -224,6 +232,32 @@ Replaces both Jibri passwords with newly generated ones.
 - **With Recording off:** neither account should exist, so nothing is registered. It deletes the two account files (the same purge `recorder-setup` runs, for the case where Recording was switched off while Jitsi Meet was stopped) and saves both new passwords; `register-setup` creates both accounts from them when Recording is next on. If Recording was turned on while the action ran, it registers both new passwords and restarts Jitsi Meet if it is running.
 - **Cost:** the save restarts Jitsi Meet once if it is running, which ends any meeting in progress and every session signed in with an old password. A Jibri on this server reads the new credentials file; one on another server stops signing in until it has the new connection details.
 - **Repeat safety:** safe; each run generates fresh passwords.
+
+### Transcription
+
+Streams each call's audio to a transcription service, using Jitsi's own bridge-native transcription: the video bridge opens one WebSocket per meeting and sends every participant's audio over it as a separate track. The service is not part of this package.
+
+- **When to run it:** to connect a transcription service that speaks this protocol, and to change or remove it.
+- **What it changes:** the five `TRANSCRIPTION_*` keys in `store.json`. An empty Transcription URL turns transcription off.
+- **Cost:** saving a change restarts every daemon, which ends any meeting in progress.
+- **Repeat safety:** safe.
+- **What everyone in a call sees:** Jitsi's indicator that transcription is on. A moderator can stop it, and start it when "Transcribe every call automatically" is off. End-to-end encryption is not available in a transcribed call, and a call between two people goes through the bridge instead of directly between them.
+- **Transcription URL:** Jicofo replaces `{{MEETING_ID}}` with the meeting's ID, a UUID.
+- **Participants URL:** the audio names a speaker only by endpoint ID. `mod_bridge_transcription`, a Prosody module in `assets/`, therefore POSTs a JSON object to this URL when a participant joins or changes name, with the same `Authorization` header:
+
+  | Field           | Meaning                                                     |
+  | --------------- | ----------------------------------------------------------- |
+  | `meeting_id`    | The meeting's ID, as in the Transcription URL               |
+  | `endpoint_id`   | The speaker's ID, as in the audio stream                    |
+  | `name`          | The display name; absent if the participant has none        |
+  | `room_name`     | The room's name; for a breakout room, that of its main room |
+  | `breakout_name` | The breakout room's name; absent in a main room             |
+
+  Reports for a speaker are sent one at a time and can arrive before the audio stream opens. An answer of 500 or above, or none, is retried up to four times unless a newer report supersedes it.
+
+- **Certificates:** the bridge and Prosody trust public certificate authorities, this server's root certificate, and the Trusted certificate if one is given.
+
+If calls are not transcribed, look for `Exporter` in the logs: the bridge reports there whether its WebSocket connected.
 
 ## Tasks
 
@@ -360,6 +394,7 @@ actions:
   - prosody-modules # additional Prosody modules to load
   - recording # restarts Jitsi when saved with a change
   - recorder-connection-details # disabled unless recorders on other servers are allowed
+  - transcription # stream calls to a transcription service
   - rotate-recorder-passwords # restarts Jitsi if running; a remote recorder needs new connection details
 tasks:
   - { action: reset-password, severity: critical }

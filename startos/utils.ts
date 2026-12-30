@@ -290,6 +290,14 @@ export const prosodyMounts = sdk.Mounts.of()
     readonly: false,
   })
 
+// Built into prosody's module path, apart from the folder for the user's own.
+const transcriptionModule = 'mod_bridge_transcription.lua'
+export const transcriptionProsodyMounts = prosodyMounts.mountAssets({
+  subpath: transcriptionModule,
+  mountpoint: `/prosody-plugins/${transcriptionModule}`,
+  type: 'file',
+})
+
 export const webMounts = sdk.Mounts.of().mountVolume({
   volume: sdk.volumes.main,
   subpath: 'web',
@@ -515,6 +523,47 @@ export async function rotateRecorderAccounts(io: {
   await io.restart()
 }
 
+// What the bridge-native transcription settings amount to, or null while the
+// Transcription action has no URL.
+export type Transcription = {
+  url: string
+  authorization: string
+  participantsUrl: string
+  auto: boolean
+} | null
+
+// Replaced with the meeting's ID by Jicofo, which needs it in the URL.
+export const meetingIdTemplate = '{{MEETING_ID}}'
+
+// Upstream's jicofo.conf includes this file from /config last, and JSON is
+// valid HOCON. The image has no variable for these settings.
+export const customJicofoConf = 'custom-jicofo.conf'
+export function renderCustomJicofoConf(transcription: Transcription): string {
+  if (!transcription) return '{}\n'
+  const { url, authorization } = transcription
+  return (
+    JSON.stringify({
+      jicofo: {
+        transcription: {
+          'url-template': url,
+          'http-headers': authorization ? { Authorization: authorization } : {},
+        },
+      },
+    }) + '\n'
+  )
+}
+
+// The images merge every certificate in this folder into the trust stores
+// their processes use.
+export const customCaDir = '/usr/local/share/ca-certificates'
+
+// Upstream's module offers bridge-native transcription in every room; the
+// package's starts it and reports participants.
+const transcriptionModules = [
+  'force_async_transcription',
+  'bridge_transcription',
+]
+
 // Whether StartOS means the service to be running: sdk.restart on a stopped
 // service would start it, which an action's cleanup must not do.
 export function isRunning(
@@ -607,7 +656,11 @@ export const javaEnv = {
 const liveStreamingInput =
   '^(?:rtmps?://[^ ]+|(?:[a-zA-Z0-9]{4}(?:-(?!$)|$)){4})$'
 
-export function webEnv(opts: { recording: boolean; liveStreaming: boolean }) {
+export function webEnv(opts: {
+  recording: boolean
+  liveStreaming: boolean
+  transcription: boolean
+}) {
   const env: Record<string, string> = {
     ...commonEnv,
     ENABLE_AUTH: '1',
@@ -634,6 +687,9 @@ export function webEnv(opts: { recording: boolean; liveStreaming: boolean }) {
       env.ENABLE_LIVESTREAMING_VALIDATOR_REGEXP_STRING = liveStreamingInput
     }
   }
+
+  // Shows a moderator the controls that stop and start transcription.
+  if (opts.transcription) env.ENABLE_TRANSCRIPTIONS = '1'
 
   return env
 }
@@ -669,6 +725,7 @@ export function prosodyEnv(opts: {
     string[]
   >
   recording: Recording
+  transcription: Transcription
 }) {
   const env: Record<string, string> = {
     TZ: 'UTC',
@@ -702,8 +759,24 @@ export function prosodyEnv(opts: {
 
   // The image's templates split each list on commas; an unset variable adds
   // nothing.
-  for (const [name, modules] of Object.entries(opts.modules)) {
-    if (modules.length) env[name] = modules.join(',')
+  const transcription = opts.transcription
+  const modules: Record<string, string[]> = {
+    ...opts.modules,
+    ...(transcription && {
+      XMPP_MUC_MODULES: [
+        ...new Set([...opts.modules.XMPP_MUC_MODULES, ...transcriptionModules]),
+      ],
+      XMPP_BREAKOUT_MUC_MODULES: transcriptionModules,
+    }),
+  }
+  for (const [name, list] of Object.entries(modules)) {
+    if (list.length) env[name] = list.join(',')
+  }
+
+  if (transcription) {
+    env.TRANSCRIPTION_AUTO = transcription.auto ? '1' : '0'
+    env.TRANSCRIPTION_PARTICIPANTS_URL = transcription.participantsUrl
+    env.TRANSCRIPTION_AUTHORIZATION = transcription.authorization
   }
 
   // The image registers both accounts at startup and lists the control

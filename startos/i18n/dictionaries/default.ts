@@ -93,6 +93,24 @@ const dict = {
   "For a Jibri that doesn't run StartOS: mount it into /usr/local/share/ca-certificates/ in its container.": 106,
   'Saving the new passwords restarts Jitsi Meet if it is running, which ends any meeting in progress. A Jibri on this server picks them up by itself; a recorder on another server stops connecting until you give it the new connection details.': 107,
   'New recorder passwords are set. Give any recorder on another server the new connection details.': 108,
+
+  // actions (transcription)
+  Transcription: 109,
+  "Stream each call's audio, one track per speaker, to a transcription service that supports Jitsi's bridge-native transcription. Saving a change restarts Jitsi Meet if it is running, which ends any meeting in progress.": 110,
+  'Transcription URL': 111,
+  'The WebSocket address the video bridge streams each call\'s audio to, containing "{{MEETING_ID}}" where the service expects the ID of the meeting. Leave empty to turn transcription off.': 112,
+  'A ws:// or wss:// address that contains "{{MEETING_ID}}".': 113,
+  'Authorization header': 114,
+  'Sent with every connection to the transcription service, if it asks for one. Often "Bearer" followed by a token.': 115,
+  'Printable ASCII characters only.': 116,
+  'Transcribe every call automatically': 117,
+  'Transcription starts with each call, and everyone in it sees that it is on. When off, a moderator starts it from the meeting.': 118,
+  'Participants URL': 119,
+  'Where to send the display names of participants, if the transcription service takes them. The audio itself carries only an ID for each speaker.': 120,
+  'An http:// or https:// address.': 121,
+  'Trusted certificate': 122,
+  'The root certificate of the transcription service, in PEM format, if its address is neither on this server nor a public domain.': 123,
+  'The trusted certificate is not a valid PEM certificate.': 124,
 } as const
 
 /**
