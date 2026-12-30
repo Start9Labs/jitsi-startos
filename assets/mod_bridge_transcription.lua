@@ -12,7 +12,6 @@
 local http = require 'net.http';
 local jid = require 'util.jid';
 local json = require 'util.json';
-local timer = require 'util.timer';
 local util = module:require 'util';
 local is_admin = util.is_admin;
 local is_healthcheck_room = util.is_healthcheck_room;
@@ -33,14 +32,23 @@ local headers = {
     ['Content-Type'] = 'application/json';
 };
 
-local function post(body, attempt)
-    http.request(url, { method = 'POST', headers = headers, body = body }, function(_, code)
-        if code >= 200 and code < 300 then
-            return;
+-- The caller must have no POST in flight for the participant.
+local function post_latest(participant, attempt)
+    local update = participant.latest;
+    participant.in_flight = true;
+    http.request(url, { method = 'POST', headers = headers, body = json.encode(update) }, function(_, code)
+        participant.in_flight = false;
+        if code < 200 or code >= 300 then
+            module:log('warn', 'Participant report answered %s (attempt %d)', code, attempt);
         end
-        module:log('warn', 'Participant report answered %s (attempt %d)', code, attempt);
-        if (code == 0 or code >= 500) and attempt < MAX_ATTEMPTS then
-            timer.add_task(RETRY_DELAY * attempt, function() post(body, attempt + 1); end);
+        if participant.latest ~= update then
+            post_latest(participant, 1);
+        elseif (code == 0 or code >= 500) and attempt < MAX_ATTEMPTS then
+            module:add_timer(RETRY_DELAY * attempt, function()
+                if participant.latest == update then
+                    post_latest(participant, attempt + 1);
+                end
+            end);
         end
     end);
 end
@@ -61,23 +69,33 @@ local function report(room, occupant, presence)
     if is_healthcheck_room(room.jid) or is_admin(occupant.bare_jid) then
         return;
     end
-    local name = presence and presence:get_child_text('nick', 'http://jabber.org/protocol/nick') or '';
-    -- The bridge's endpoint ID is the occupant's nickname in the room.
-    local endpoint_id = jid.resource(occupant.nick);
-    room.transcription_names = room.transcription_names or {};
-    if room.transcription_names[endpoint_id] == name then
+    local name = presence:get_child_text('nick', 'http://jabber.org/protocol/nick');
+    if name == '' then
+        name = nil;
+    end
+    room.transcription_participants = room.transcription_participants or {};
+    local participant = room.transcription_participants[occupant.nick];
+    if participant and participant.present and participant.latest.name == name then
         return;
     end
-    room.transcription_names[endpoint_id] = name;
+    if not participant then
+        participant = {};
+        room.transcription_participants[occupant.nick] = participant;
+    end
+    participant.present = true;
 
     local main_room, breakout_name = find_main_room(room);
-    post(json.encode({
+    participant.latest = {
         meeting_id = room._data.meetingId;
         room_name = jid.node((main_room or room).jid);
         breakout_name = breakout_name;
-        endpoint_id = endpoint_id;
-        name = name ~= '' and name or nil;
-    }), 1);
+        -- The bridge's endpoint ID is the occupant's MUC nickname.
+        endpoint_id = jid.resource(occupant.nick);
+        name = name;
+    };
+    if not participant.in_flight then
+        post_latest(participant, 1);
+    end
 end
 
 if auto then
@@ -88,18 +106,23 @@ if auto then
             return;
         end
         room.jitsiMetadata = room.jitsiMetadata or {};
-        room.jitsiMetadata.recording = { isTranscribingEnabled = true };
+        room.jitsiMetadata.recording = room.jitsiMetadata.recording or {};
+        room.jitsiMetadata.recording.isTranscribingEnabled = true;
     end, -2);
 end
 
 if url then
-    module:hook('muc-occupant-joined', function(event)
-        report(event.room, event.occupant, event.occupant:get_presence() or event.stanza);
-    end, -2);
-    -- Every later presence, which is how a participant changes name.
+    -- Prosody broadcasts first presence as well as later name changes.
     module:hook('muc-broadcast-presence', function(event)
         if event.occupant and event.stanza.attr.type == nil then
             report(event.room, event.occupant, event.stanza);
         end
     end, -2);
+    module:hook('muc-occupant-left', function(event)
+        local participants = event.room.transcription_participants;
+        local participant = participants and participants[event.occupant.nick];
+        if participant then
+            participant.present = false;
+        end
+    end);
 end

@@ -253,7 +253,7 @@ Streams each call's audio to a transcription service, using Jitsi's own bridge-n
   | `room_name`     | The room's name; for a breakout room, that of its main room |
   | `breakout_name` | The breakout room's name; absent in a main room             |
 
-  An answer of 500 or above, or none, is retried up to four times.
+  Reports for a speaker are sent one at a time and can arrive before the audio stream opens. An answer of 500 or above, or none, is retried up to four times unless a newer report supersedes it.
 
 - **Certificates:** the bridge and Prosody trust public certificate authorities, this server's root certificate, and the Trusted certificate if one is given.
 
